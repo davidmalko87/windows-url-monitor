@@ -1,7 +1,7 @@
 # Script manifest - single source of truth for version and metadata.
 # Read with: Import-PowerShellDataFile .\windows-url-monitor.psd1
 @{
-    ModuleVersion     = '1.1.1'
+    ModuleVersion     = '2.0.0'
     GUID              = 'a3b4c5d6-e7f8-4a9b-8c0d-1e2f3a4b5c6d'
     Author            = 'David Malko'
     CompanyName       = 'David Malko'

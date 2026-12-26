@@ -9,13 +9,3 @@ updates:
     labels:
       - "dependencies"
       - "github-actions"
-
-  # Keep PSGallery / NuGet module dependencies up to date
-  - package-ecosystem: "nuget"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-    labels:
-      - "dependencies"
-      - "powershell"

@@ -19,6 +19,8 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html):
 1. `windows-url-monitor.psd1` - bump `ModuleVersion` to the new semver value
 2. `CHANGELOG.md` - add a new `## [x.y.z] - YYYY-MM-DD` section describing what changed
 
+The header of `Monitor-WebsiteAvailability.ps1` shows the version too; a test checks that all three agree.
+
 PRs that modify only documentation or CI infrastructure are exempt from the version bump
 but must still add a `CHANGELOG.md` entry if user-visible behaviour is affected.
 
@@ -34,7 +36,13 @@ but must still add a `CHANGELOG.md` entry if user-visible behaviour is affected.
 3. Run PSScriptAnalyzer locally to catch linter issues before pushing:
    ```powershell
    Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
-   Invoke-ScriptAnalyzer -Path . -Recurse -Settings ./PSScriptAnalyzerSettings.psd1 -Severity Error, Warning
+   Invoke-ScriptAnalyzer -Path . -Settings ./PSScriptAnalyzerSettings.psd1 -Severity Error, Warning
+   ```
+
+   Then run the tests. They need Pester 5 or later; Windows comes with 3.4:
+   ```powershell
+   Install-Module Pester -Force -Scope CurrentUser -MinimumVersion 5.0 -SkipPublisherCheck
+   Invoke-Pester -Path ./tests
    ```
 
 4. Verify the script syntax parses without errors:

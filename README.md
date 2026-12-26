@@ -1,7 +1,7 @@
 # windows-url-monitor
 
 [![CI](https://github.com/davidmalko87/windows-url-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/davidmalko87/windows-url-monitor/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-1.1.1-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.0.0-blue)](CHANGELOG.md)
 [![PowerShell](https://img.shields.io/badge/PowerShell-5.1%2B-blue?logo=powershell)](https://github.com/PowerShell/PowerShell)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows-lightgrey?logo=windows)](https://docs.microsoft.com/en-us/powershell/scripting/install/installing-powershell-on-windows)
@@ -26,11 +26,11 @@ required.
 
 | Feature | Description |
 |---|---|
-| TCP connectivity check | Uses `Test-NetConnection` to verify the target host is reachable |
+| TCP connectivity check | Uses `Test-NetConnection` to verify that the web port (443 by default) accepts connections |
 | Instant email alert | Sends an SMTP message the moment the site becomes unreachable |
 | Credential isolation | All secrets are read from environment variables - never hardcoded |
 | Timestamped audit log | Every check is appended to `monitor.log` with `[INFO]`/`[WARN]`/`[ERROR]` severity |
-| TLS support | Enables SSL automatically for non-legacy SMTP ports (587 / 465) |
+| TLS support | Encrypts the mail connection (STARTTLS) on every port except 25; `MONITOR_SMTP_TLS` overrides that |
 | Descriptive exit codes | `0` on success, `1` on configuration or send failure |
 
 ---
@@ -52,7 +52,7 @@ $env:MONITOR_SENDER_EMAIL     = "alerts@example.com"
 $env:MONITOR_RECIPIENT_EMAIL  = "admin@example.com"
 $env:MONITOR_SENDER_PASSWORD  = "your-smtp-password"
 $env:MONITOR_SMTP_SERVER      = "smtp.example.com"
-# MONITOR_SMTP_PORT defaults to 587
+# MONITOR_SMTP_PORT defaults to 587, MONITOR_PORT to 443
 ```
 
 To make the settings permanent (current user):
@@ -95,21 +95,23 @@ Or pass parameters directly (useful for testing):
 
 | Variable | Required | Description | Default |
 |---|---|---|---|
-| `MONITOR_URL` | Yes | Hostname to monitor (e.g. `example.com`) | - |
+| `MONITOR_URL` | Yes | What to monitor: `example.com`, `example.com:8443` or `https://example.com/health` (only host and port are used) | - |
+| `MONITOR_PORT` | No | TCP port to connect to | port of the URL, otherwise `443` |
 | `MONITOR_SENDER_EMAIL` | Yes | Email address that sends the alert | - |
 | `MONITOR_RECIPIENT_EMAIL` | Yes | Email address that receives the alert | - |
 | `MONITOR_SENDER_PASSWORD` | No | SMTP password for the sender account | - |
 | `MONITOR_SMTP_SERVER` | No | SMTP server hostname | `localhost` |
-| `MONITOR_SMTP_PORT` | No | SMTP server port | `587` |
+| `MONITOR_SMTP_PORT` | No | SMTP server port; `465` is not supported | `587` |
+| `MONITOR_SMTP_TLS` | No | `true` or `false`: encrypt the mail connection | `true`, on port 25 `false` |
 
 ---
 
 ## Log output
 
-Each run appends a line to `monitor.log` in the script directory:
+Each run adds to `monitor.log` in the script directory:
 
 ```
-[2026-03-20 09:00:00] [INFO] Checking connectivity to 'example.com'...
+[2026-03-20 09:00:00] [INFO] Checking the TCP connection to 'example.com' port 443...
 [2026-03-20 09:00:01] [INFO] 'example.com' is accessible. No action needed.
 [2026-03-20 09:05:03] [WARN] 'example.com' is NOT accessible. Sending alert email to 'admin@example.com'...
 [2026-03-20 09:05:04] [INFO] Alert email sent successfully.
@@ -134,6 +136,7 @@ Each run appends a line to `monitor.log` in the script directory:
 windows-url-monitor/
 ├── Monitor-WebsiteAvailability.ps1  # Main monitoring script
 ├── windows-url-monitor.psd1         # Manifest - canonical version source
+├── tests/                           # Pester 5 tests
 ├── PSScriptAnalyzerSettings.psd1    # Linter configuration
 ├── CHANGELOG.md                     # Version history
 ├── CONTRIBUTING.md                  # Contribution guide and semver policy
@@ -145,7 +148,7 @@ windows-url-monitor/
 
 ## Known limitations
 
-- Uses `Test-NetConnection` (TCP reachability), not HTTP - a server returning `500` or a redirect loop will still appear "up"
+- Checks the TCP connection, not HTTP - a server returning `500` or a redirect loop will still appear "up"
 - No retry logic - a single transient packet loss triggers an alert immediately
 - Monitors one endpoint per script instance; for multiple URLs, schedule one instance per target
 
@@ -154,7 +157,7 @@ windows-url-monitor/
 ## Security notes
 
 - Never commit credentials to version control - always use environment variables
-- Use port 587 with TLS for public SMTP services
+- Use port 587 with TLS for public SMTP services; port 465 (TLS from the first byte) does not work with the .NET mail client
 - Prefer app-specific passwords over your main account password where supported
 
 ---

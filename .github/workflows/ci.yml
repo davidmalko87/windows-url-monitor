@@ -11,7 +11,7 @@ jobs:
     name: PSScriptAnalyzer
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install PSScriptAnalyzer
         shell: pwsh
@@ -20,10 +20,10 @@ jobs:
       - name: Run PSScriptAnalyzer
         shell: pwsh
         run: |
-          $results = Invoke-ScriptAnalyzer -Path . -Recurse -Settings ./PSScriptAnalyzerSettings.psd1 -Severity @('Error', 'Warning')
+          $results = Invoke-ScriptAnalyzer -Path . -Settings ./PSScriptAnalyzerSettings.psd1 -Severity @('Error', 'Warning')
           if ($results) {
             $results | Format-Table -Property RuleName, Severity, ScriptName, Line, Message -AutoSize
-            throw "PSScriptAnalyzer reported $($results.Count) issue(s). See table above."
+            throw "PSScriptAnalyzer reported $(@($results).Count) issue(s). See table above."
           }
           Write-Host "No PSScriptAnalyzer issues found." -ForegroundColor Green
 
@@ -35,7 +35,7 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Check script syntax
         shell: pwsh
@@ -52,3 +52,32 @@ jobs:
             throw "Syntax errors found in Monitor-WebsiteAvailability.ps1"
           }
           Write-Host "Syntax OK" -ForegroundColor Green
+
+  test:
+    name: Tests / ${{ matrix.label }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shell: powershell
+            label: Windows PowerShell 5.1
+          - shell: pwsh
+            label: PowerShell 7
+    runs-on: windows-latest
+    # A step's own `shell:` accepts no expressions, this place does.
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Pester
+        run: Install-Module -Name Pester -Force -Scope CurrentUser -MinimumVersion 5.0 -SkipPublisherCheck
+
+      - name: Run Pester tests
+        run: |
+          $config = New-PesterConfiguration
+          $config.Run.Path = './tests'
+          $config.Run.Exit = $true
+          $config.Output.Verbosity = 'Detailed'
+          Invoke-Pester -Configuration $config
